@@ -450,11 +450,16 @@ forever(() => {
       finalText.show();
       invincibleText.text = '';
       player.hide();
-      freeze();
 
-      // short delay so the game-over screen draws before the name box pops up
-      var finalSeconds = timer;
-      setTimeout(() => submitScore(finalSeconds), 300);
+      // Ask for a name and show the leaderboard BEFORE freezing, the same way the
+      // GAME OVER text is shown, so everything is drawn before the game freezes.
+      // (The try/catch makes sure a leaderboard problem can never stop the game ending.)
+      try {
+        submitScore(timer);
+      } catch (e) {
+        console.log("Leaderboard error:", e);
+      }
+      freeze();
     }
   });
   enemies = enemies.filter(e => !e.dead);
