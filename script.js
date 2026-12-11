@@ -31,8 +31,60 @@ function spin(sprite, degrees) {
 var POWERUP_IMAGE = "powerup.png";   // power-up image (swap in your own)
 var POWERUP_CHECK_SECONDS = 5;       // every this many seconds...
 var POWERUP_CHANCE = 20;             // ...there's this % chance a power-up spawns (rare!)
-var POWERUP_SPEED = 7;              // how fast the power-up flies across the screen (enemies top out at 9)
-var INVINCIBLE_SECONDS = 8;          // how long invincibility lasts
+var POWERUP_SPEED = 6;              // how fast the power-up flies across the screen (enemies top out at 9)
+var INVINCIBLE_SECONDS = 5;          // how long invincibility lasts
+var COUNTDOWN_SIZE = 260;            // size of the big invincibility countdown number
+var COUNTDOWN_STEPS = 6;             // brightness steps used for the fade (more = smoother)
+var COUNTDOWN_BACKDROP = [140, 255, 194];   // RGB of your backdrop color (#8CFFC2): the number fades to this
+var COUNTDOWN_PEAK = [160, 100, 235];       // RGB of the number at its brightest
+
+// =====================================================
+// INVINCIBLE COUNTDOWN: a big number that fades in and out once per second.
+// Created before the player so it sits behind the player and the enemies.
+// (Fading is done with several pre-colored copies, one shown at a time.)
+// =====================================================
+var countdownTexts = [];   // one Text per brightness step (index 0 = dimmest)
+
+function toHex(r, g, b) {
+  return "#" + [r, g, b].map(v => ("0" + Math.round(v).toString(16)).slice(-2)).join("");
+}
+
+function buildCountdown() {
+  for (var step = 1; step <= COUNTDOWN_STEPS; step++) {
+    var t = step / COUNTDOWN_STEPS;
+    var color = toHex(
+      COUNTDOWN_BACKDROP[0] + (COUNTDOWN_PEAK[0] - COUNTDOWN_BACKDROP[0]) * t,
+      COUNTDOWN_BACKDROP[1] + (COUNTDOWN_PEAK[1] - COUNTDOWN_BACKDROP[1]) * t,
+      COUNTDOWN_BACKDROP[2] + (COUNTDOWN_PEAK[2] - COUNTDOWN_BACKDROP[2]) * t
+    );
+    var countdownText = new Text({
+      x: 0, y: 0, fontFamily: "Lato", size: COUNTDOWN_SIZE,
+      color: color, text: ""
+    });
+    countdownText.hide();
+    countdownTexts.push(countdownText);
+  }
+}
+buildCountdown();
+
+// Called every 0.1s. Each whole second fades in to the middle of the second, then back out.
+function updateCountdown() {
+  var level = 0;
+  var number = 0;
+  if (invincibleTicks > 0) {
+    number = Math.ceil(invincibleTicks / 10);
+    var phase = (10 - ((invincibleTicks - 1) % 10)) / 10;   // 0.1 ... 1.0 through each second
+    level = Math.round(Math.sin(Math.PI * phase) * COUNTDOWN_STEPS);
+  }
+  for (var k = 0; k < countdownTexts.length; k++) {
+    if (level == k + 1) {
+      countdownTexts[k].text = String(number);
+      countdownTexts[k].show();
+    } else {
+      countdownTexts[k].hide();
+    }
+  }
+}
 
 // =====================================================
 // PLAYER (mouse controlled)
@@ -77,7 +129,8 @@ var invincibleText = new Text({
 // LEADERBOARD (saved in this browser only)
 // =====================================================
 var LEADERBOARD_KEY = "sandiaLeaderboard";
-var LEADERBOARD_SIZE = 5;       // how many scores to keep and show
+var LEADERBOARD_SIZE = 30;      // how many scores to keep and show
+var LEADERBOARD_COLUMNS = 3;    // the board is laid out in this many columns (use 2 on a narrow screen)
 var LEADERBOARD_Y = -40;        // y of the "Top times" heading; the rows go downward from here
 var MAX_NAME_LENGTH = 12;       // longer names get cut off
 
@@ -93,9 +146,22 @@ buildLeaderboardLines();
 hideLeaderboard();
 
 function buildLeaderboardLines() {
+  var rowsPerColumn = Math.ceil(LEADERBOARD_SIZE / LEADERBOARD_COLUMNS);
+  var screenWidth = maxX - minX;
+
+  // fit the rows between the heading and the bottom of the screen
+  var firstRowY = LEADERBOARD_Y - 28;
+  var spacing = (firstRowY - (minY + 12)) / Math.max(1, rowsPerColumn - 1);
+  spacing = Math.max(14, Math.min(26, spacing));
+  var fontSize = Math.max(10, Math.min(18, Math.floor(spacing * 0.7)));
+
   for (var row = 0; row < LEADERBOARD_SIZE; row++) {
+    var column = Math.floor(row / rowsPerColumn);   // fills down each column in order: 1-10, 11-20, 21-30
+    var rowInColumn = row % rowsPerColumn;
     leaderboardLines.push(new Text({
-      x: 0, y: LEADERBOARD_Y - 30 - (row * 26), fontFamily: "Lato", size: 18,
+      x: minX + screenWidth * (column + 0.5) / LEADERBOARD_COLUMNS,
+      y: firstRowY - (rowInColumn * spacing),
+      fontFamily: "Lato", size: fontSize,
       color: "#0B9957", text: ""
     }));
   }
@@ -107,7 +173,7 @@ function loadLeaderboard() {
     if (saved) {
       var list = JSON.parse(saved);
       if (Array.isArray(list)) {
-        return list;
+        return list.slice(0, LEADERBOARD_SIZE);
       }
     }
   } catch (e) {
@@ -125,14 +191,18 @@ function saveLeaderboard() {
 }
 
 function showLeaderboard() {
-  leaderboardTitle.show();
+  if (leaderboard.length > 0) {
+    leaderboardTitle.show();
+  } else {
+    leaderboardTitle.hide();
+  }
   for (var row = 0; row < LEADERBOARD_SIZE; row++) {
     if (row < leaderboard.length) {
       leaderboardLines[row].text = (row + 1) + ". " + leaderboard[row].name + " - " + leaderboard[row].time + "s";
+      leaderboardLines[row].show();
     } else {
-      leaderboardLines[row].text = (row + 1) + ". ---";
+      leaderboardLines[row].hide();   // unused slots stay empty
     }
-    leaderboardLines[row].show();
   }
 }
 
@@ -192,7 +262,7 @@ every(0.1, "seconds", () => {
     invincibleTicks--;
   }
   if (invincibleTicks > 0) {
-    invincibleText.text = 'INVINCIBLE! YOU CAN EAT ANYTHING!!!! ' + Math.ceil(invincibleTicks / 10);
+    invincibleText.text = 'INVINCIBLE! YOU CAN EAT ANYTHING!!!!';
   } else {
     invincibleText.text = '';
   }
@@ -211,6 +281,8 @@ every(0.1, "seconds", () => {
     starFrame = 0;
     invincibleText.show();
   }
+
+  updateCountdown();
 });
 
 // =====================================================
@@ -404,6 +476,7 @@ forever(() => {
     invincibleText.text = '';
     gameOver = false;
     hideLeaderboard();
+    updateCountdown();
     timerText.text = 'Time: 0';
     defrost();
   }
