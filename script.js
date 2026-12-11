@@ -30,8 +30,8 @@ function spin(sprite, degrees) {
 var POWERUP_IMAGE = "powerup.png";   // power-up image (swap in your own)
 var POWERUP_CHECK_SECONDS = 5;       // every this many seconds...
 var POWERUP_CHANCE = 20;             // ...there's this % chance a power-up spawns (rare!)
-var POWERUP_SPEED = 14;              // how fast the power-up flies across the screen (enemies top out at 9)
-var INVINCIBLE_SECONDS = 8;          // how long invincibility lasts
+var POWERUP_SPEED = 10;              // how fast the power-up flies across the screen (enemies top out at 9)
+var INVINCIBLE_SECONDS = 3;          // how long invincibility lasts
 
 // =====================================================
 // PLAYER (mouse controlled)
@@ -49,11 +49,11 @@ var player = new Image({
 // =====================================================
 var gameOverText = new Text({
   x: 0, y: 80, fontFamily: "Lato", size: 30,
-  color: "#0B9957", text: "Search for Skype"
+  color: "#0B9957", text: "GAME OVER"
 });
 var playAgainText = new Text({
   x: 0, y: 40, fontFamily: "Lato", size: 20,
-  color: "#0B9957", text: "Like, actually search for it (press P)"
+  color: "#0B9957", text: "Play gain? (press P)"
 });
 var finalText = new Text({
   x: 0, y: 0, fontFamily: "Lato", size: 24,
@@ -92,7 +92,7 @@ every(0.1, "seconds", () => {
     invincibleTicks--;
   }
   if (invincibleTicks > 0) {
-    invincibleText.text = 'INVINCIBLE! ' + Math.ceil(invincibleTicks / 10);
+    invincibleText.text = 'INVINCIBLE! You can now eat anything' + Math.ceil(invincibleTicks / 10);
   } else {
     invincibleText.text = '';
   }
@@ -241,11 +241,9 @@ forever(() => {
       enemy.dead = true;
       enemy.delete();
     } else if (invincibleTicks > 0) {
-      // invincible: homing enemies get destroyed, normal ones pass harmlessly
-      if (enemy.kind == "homing") {
-        enemy.dead = true;
-        enemy.delete();
-      }
+      // invincible: crashing into any enemy (boom or homing) destroys it
+      enemy.dead = true;
+      enemy.delete();
     } else {
       // game over
       finalText.text = 'You survived ' + timer + ' seconds';
