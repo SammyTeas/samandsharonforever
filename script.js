@@ -5,7 +5,7 @@ setBackdropColor("#8CFFC2")
 // =====================================================
 var NORMAL_IMAGE = "boom.png";       // normal enemy image
 var HOMING_IMAGES = [                // homing enemy images: each one picks a random variation
-  "homing1.png",                     //   (swap in your own, add or remove as many as you like)
+  "homing.png",                     //   (swap in your own, add or remove as many as you like)
   "homing2.png",
   "homing3.png",
   "homing4.png"
