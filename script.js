@@ -98,6 +98,30 @@ var player = new Image({
 })
 
 // =====================================================
+// HIDE THE MOUSE CURSOR while playing, so only the sandia shows.
+// It comes back on the game-over screen and goes away again on restart.
+// =====================================================
+var HIDE_CURSOR = true;      // set to false if the cursor disappears somewhere you don't want it to
+var cursorStyle = null;
+
+function setCursorHidden(hidden) {
+  if (!HIDE_CURSOR) { return; }
+  try {
+    if (hidden && cursorStyle == null) {
+      cursorStyle = document.createElement("style");
+      cursorStyle.textContent = "* { cursor: none !important; }";
+      (document.head || document.documentElement).appendChild(cursorStyle);
+    } else if (!hidden && cursorStyle != null) {
+      cursorStyle.remove();
+      cursorStyle = null;
+    }
+  } catch (e) {
+    // this editor doesn't allow it: the cursor just stays visible
+  }
+}
+setCursorHidden(true);
+
+// =====================================================
 // TEXT
 // =====================================================
 var gameOverText = new Text({
@@ -129,18 +153,19 @@ var invincibleText = new Text({
 // LEADERBOARD (saved in this browser only)
 // =====================================================
 var LEADERBOARD_KEY = "sandiaLeaderboard";
-var LEADERBOARD_SIZE = 30;      // how many scores to keep and show
-var LEADERBOARD_COLUMNS = 3;    // the board is laid out in this many columns (use 2 on a narrow screen)
-var LEADERBOARD_Y = -40;        // y of the "Top times" heading; the rows go downward from here
+var LEADERBOARD_SIZE = 10;      // how many scores to keep and show (the heading says "Top 10 times")
+var LEADERBOARD_COLUMNS = 1;    // 1 = a single centred column; use 2 to split the list side by side
+var LEADERBOARD_COLOR = "#1B3FA0";   // leaderboard text color (a deep blue, different from the other text)
+var LEADERBOARD_Y = -40;        // y of the heading; the rows go downward from here
 var MAX_NAME_LENGTH = 12;       // longer names get cut off
-var LEADERBOARD_DEBUG = true;   // TEMPORARY: shows a red status line on the game-over screen. Set to false once it works.
+var LEADERBOARD_DEBUG = false;  // set to true to show a red status line on the game-over screen (for troubleshooting)
 
 var gameOver = false;           // makes sure one crash is only recorded once
 var leaderboard = loadLeaderboard();
 
 var leaderboardTitle = new Text({
   x: 0, y: LEADERBOARD_Y, fontFamily: "Lato", size: 22,
-  color: "#0B9957", text: "Top times"
+  color: LEADERBOARD_COLOR, text: "Top " + LEADERBOARD_SIZE + " times"
 });
 var debugText = new Text({
   x: 0, y: LEADERBOARD_Y + 22, fontFamily: "Lato", size: 14,
@@ -174,13 +199,14 @@ function buildLeaderboardLines() {
   var fontSize = Math.max(10, Math.min(18, Math.floor(spacing * 0.7)));
 
   for (var row = 0; row < LEADERBOARD_SIZE; row++) {
-    var column = Math.floor(row / rowsPerColumn);   // fills down each column in order: 1-10, 11-20, 21-30
+    var column = Math.floor(row / rowsPerColumn);   // fills down each column in order
     var rowInColumn = row % rowsPerColumn;
     leaderboardLines.push(new Text({
-      x: minX + screenWidth * (column + 0.5) / LEADERBOARD_COLUMNS,
+      // columns are spread evenly around the middle of the screen (x = 0)
+      x: (column - (LEADERBOARD_COLUMNS - 1) / 2) * (screenWidth / LEADERBOARD_COLUMNS),
       y: firstRowY - (rowInColumn * spacing),
       fontFamily: "Lato", size: fontSize,
-      color: "#0B9957", text: ""
+      color: LEADERBOARD_COLOR, text: ""
     }));
   }
 }
@@ -475,6 +501,7 @@ forever(() => {
       finalText.show();
       invincibleText.text = '';
       player.hide();
+      setCursorHidden(false);
 
       // Ask for a name and show the leaderboard BEFORE freezing, the same way the
       // GAME OVER text is shown, so everything is drawn before the game freezes.
@@ -507,6 +534,7 @@ forever(() => {
     gameOver = false;
     hideLeaderboard();
     updateCountdown();
+    setCursorHidden(true);
     timerText.text = 'Time: 0';
     defrost();
   }
