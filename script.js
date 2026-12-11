@@ -5,7 +5,7 @@ setBackdropColor("#8CFFC2")
 // =====================================================
 var NORMAL_IMAGE = "boom.png";       // normal enemy image
 var HOMING_IMAGES = [                // homing enemy images: each one picks a random variation
-  "homing.png",                     //   (swap in your own, add or remove as many as you like)
+  "homing1.png",                     //   (swap in your own, add or remove as many as you like)
   "homing2.png",
   "homing3.png",
   "homing4.png"
@@ -16,11 +16,15 @@ var HOMING_SPEED = 3;                // homing enemies are slow so you can escap
 var NORMAL_MIN_SPEED = 4;            // normal enemies pick a random speed
 var NORMAL_MAX_SPEED = 9;            //   between these two
 var ENEMY_LIFETIME = 10;             // seconds before a normal enemy disappears (homing never expire)
-var SPIN_SPEED = 8;                  // degrees the normal (boom) enemies spin per frame (negative = other way)
+var SPIN_SPEED = 6;                  // degrees the normal (boom) enemies spin per frame (negative = other way)
 
 var PLAYER_HITBOX = 16;              // radius of the sandia's hitbox (the image itself is 30 from center to edge)
 var ENEMY_HITBOX = 24;               // radius of an enemy's hitbox (smaller = more forgiving)
 var SAFE_SPAWN_DISTANCE = 150;       // enemies won't appear closer than this to the player
+
+var NORMAL_BACKDROP = "#8CFFC2";     // backdrop color to return to when invincibility ends
+var STAR_COLORS = ["#FF5A5A", "#FFD93D", "#5AFF8C", "#5AC8FF", "#C77DFF"];   // star-power backdrop colors
+var STAR_FLASH_TICKS = 3;            // backdrop changes color every this many 0.1s steps (higher = calmer)
 
 // If your editor uses a different name for rotation, change it here (the only place it's used).
 function spin(sprite, degrees) {
@@ -30,8 +34,8 @@ function spin(sprite, degrees) {
 var POWERUP_IMAGE = "powerup.png";   // power-up image (swap in your own)
 var POWERUP_CHECK_SECONDS = 5;       // every this many seconds...
 var POWERUP_CHANCE = 20;             // ...there's this % chance a power-up spawns (rare!)
-var POWERUP_SPEED = 10;              // how fast the power-up flies across the screen (enemies top out at 9)
-var INVINCIBLE_SECONDS = 3;          // how long invincibility lasts
+var POWERUP_SPEED = 7;              // how fast the power-up flies across the screen (enemies top out at 9)
+var INVINCIBLE_SECONDS = 8;          // how long invincibility lasts
 
 // =====================================================
 // PLAYER (mouse controlled)
@@ -53,7 +57,7 @@ var gameOverText = new Text({
 });
 var playAgainText = new Text({
   x: 0, y: 40, fontFamily: "Lato", size: 20,
-  color: "#0B9957", text: "Play Again? (press P)"
+  color: "#0B9957", text: "PLAY AGAIN? (press P)"
 });
 var finalText = new Text({
   x: 0, y: 0, fontFamily: "Lato", size: 24,
@@ -78,6 +82,8 @@ var invincibleText = new Text({
 var enemies = [];
 var timer = 0;             // seconds survived
 var invincibleTicks = 0;   // counts down in 0.1s steps while invincible
+var starActive = false;    // true while the star-power flashing is on
+var starFrame = 0;         // counts steps of the flashing effect
 
 // =====================================================
 // TIMER + INVINCIBILITY COUNTDOWN
@@ -92,9 +98,27 @@ every(0.1, "seconds", () => {
     invincibleTicks--;
   }
   if (invincibleTicks > 0) {
-    invincibleText.text = 'INVINCIBLE! You CAN NOW EAT ANYTHING! ' + Math.ceil(invincibleTicks / 10);
+    invincibleText.text = 'INVINCIBLE! YOU CAN EAT ANYTHING!!!! ' + Math.ceil(invincibleTicks / 10);
   } else {
     invincibleText.text = '';
+  }
+
+  // star-power effect: rainbow backdrop + the player flickers
+  if (invincibleTicks > 0) {
+    starActive = true;
+    starFrame++;
+    setBackdropColor(STAR_COLORS[Math.floor(starFrame / STAR_FLASH_TICKS) % STAR_COLORS.length]);
+    if (starFrame % 3 == 0) {
+      player.hide();
+    } else {
+      player.show();
+    }
+  } else if (starActive) {
+    // invincibility just ended (or the game restarted): put everything back
+    starActive = false;
+    starFrame = 0;
+    setBackdropColor(NORMAL_BACKDROP);
+    player.show();
   }
 });
 
@@ -152,7 +176,10 @@ every(0.5, "seconds", () => {
 
   placeAtEdge(enemy);
 
-  enemy.pointTowards(player.x, player.y);
+  // homing enemies are never rotated, so they always stay upright
+  if (kind != "homing") {
+    enemy.pointTowards(player.x, player.y);
+  }
 
   // normal enemies fly along a fixed heading so spinning doesn't change where they go
   if (kind == "normal") {
@@ -200,11 +227,17 @@ forever(() => {
       enemy.x += enemy.vx;
       enemy.y += enemy.vy;
       spin(enemy, SPIN_SPEED);
-    } else {
-      if (enemy.kind == "homing") {
-        enemy.pointTowards(player.x, player.y);
+    } else if (enemy.kind == "homing") {
+      // chase the player by moving directly toward them, without rotating the image
+      var cx = player.x - enemy.x;
+      var cy = player.y - enemy.y;
+      var cd = Math.sqrt(cx * cx + cy * cy);
+      if (cd > 0) {
+        enemy.x += (cx / cd) * enemy.speed;
+        enemy.y += (cy / cd) * enemy.speed;
       }
-      enemy.move(enemy.speed);
+    } else {
+      enemy.move(enemy.speed);   // power-up
     }
 
     // remove normal enemies that have been around too long (homing ones never expire)
