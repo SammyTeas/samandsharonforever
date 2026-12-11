@@ -22,10 +22,6 @@ var PLAYER_HITBOX = 16;              // radius of the sandia's hitbox (the image
 var ENEMY_HITBOX = 24;               // radius of an enemy's hitbox (smaller = more forgiving)
 var SAFE_SPAWN_DISTANCE = 150;       // enemies won't appear closer than this to the player
 
-var NORMAL_BACKDROP = "#8CFFC2";     // backdrop color to return to when invincibility ends
-var STAR_COLORS = ["#FF5A5A", "#FFD93D", "#5AFF8C", "#5AC8FF", "#C77DFF"];   // star-power backdrop colors
-var STAR_FLASH_TICKS = 3;            // backdrop changes color every this many 0.1s steps (higher = calmer)
-
 // If your editor uses a different name for rotation, change it here (the only place it's used).
 function spin(sprite, degrees) {
   sprite.angle += degrees;
