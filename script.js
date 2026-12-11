@@ -104,21 +104,18 @@ every(0.1, "seconds", () => {
   }
 
   // star-power effect: rainbow backdrop + the player flickers
-  if (invincibleTicks > 0) {
+if (invincibleTicks > 0) {
     starActive = true;
     starFrame++;
-    setBackdropColor(STAR_COLORS[Math.floor(starFrame / STAR_FLASH_TICKS) % STAR_COLORS.length]);
-    if (starFrame % 3 == 0) {
-      player.hide();
+    if (Math.floor(starFrame / STAR_FLASH_TICKS) % 2 == 0) {
+      invincibleText.show();
     } else {
-      player.show();
+      invincibleText.hide();
     }
   } else if (starActive) {
-    // invincibility just ended (or the game restarted): put everything back
     starActive = false;
     starFrame = 0;
-    setBackdropColor(NORMAL_BACKDROP);
-    player.show();
+    invincibleText.show();
   }
 });
 
