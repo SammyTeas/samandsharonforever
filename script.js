@@ -5,7 +5,7 @@ setBackdropColor("#8CFFC2")
 // =====================================================
 var NORMAL_IMAGE = "boom.png";       // normal enemy image
 var HOMING_IMAGES = [                // homing enemy images: each one picks a random variation
-  "homing1.png",                     //   (swap in your own, add or remove as many as you like)
+  "homing.png",                     //   (swap in your own, add or remove as many as you like)
   "homing2.png",
   "homing3.png",
   "homing4.png"
@@ -18,6 +18,10 @@ var NORMAL_MAX_SPEED = 9;            //   between these two
 var ENEMY_LIFETIME = 10;             // seconds before a normal enemy disappears (homing never expire)
 var SPIN_SPEED = 8;                  // degrees the normal (boom) enemies spin per frame (negative = other way)
 
+var PLAYER_HITBOX = 16;              // radius of the sandia's hitbox (the image itself is 30 from center to edge)
+var ENEMY_HITBOX = 24;               // radius of an enemy's hitbox (smaller = more forgiving)
+var SAFE_SPAWN_DISTANCE = 150;       // enemies won't appear closer than this to the player
+
 // If your editor uses a different name for rotation, change it here (the only place it's used).
 function spin(sprite, degrees) {
   sprite.angle += degrees;
@@ -26,7 +30,7 @@ function spin(sprite, degrees) {
 var POWERUP_IMAGE = "powerup.png";   // power-up image (swap in your own)
 var POWERUP_CHECK_SECONDS = 5;       // every this many seconds...
 var POWERUP_CHANCE = 20;             // ...there's this % chance a power-up spawns (rare!)
-var POWERUP_SPEED = 10;              // how fast the power-up flies across the screen (enemies top out at 9)
+var POWERUP_SPEED = 14;              // how fast the power-up flies across the screen (enemies top out at 9)
 var INVINCIBLE_SECONDS = 8;          // how long invincibility lasts
 
 // =====================================================
@@ -103,6 +107,25 @@ forever(() => {
 });
 
 // =====================================================
+// SPAWN HELPER: put a sprite on a random screen edge, but never right on top of the player
+// =====================================================
+function placeAtEdge(sprite) {
+  for (var tries = 0; tries < 10; tries++) {
+    var side = random(1, 4);
+    if (side == 1) { sprite.x = randomX(); sprite.y = maxY; }
+    if (side == 2) { sprite.x = randomX(); sprite.y = minY; }
+    if (side == 3) { sprite.x = maxX; sprite.y = randomY(); }
+    if (side == 4) { sprite.x = minX; sprite.y = randomY(); }
+
+    var dx = sprite.x - player.x;
+    var dy = sprite.y - player.y;
+    if (Math.sqrt(dx * dx + dy * dy) > SAFE_SPAWN_DISTANCE) {
+      return;
+    }
+  }
+}
+
+// =====================================================
 // SPAWNING
 // =====================================================
 every(0.5, "seconds", () => {
@@ -127,11 +150,7 @@ every(0.5, "seconds", () => {
   enemy.spawnTime = timer;
   enemy.dead = false;
 
-  var side = random(1, 4);
-  if (side == 1) { enemy.x = randomX(); enemy.y = maxY; }
-  if (side == 2) { enemy.x = randomX(); enemy.y = minY; }
-  if (side == 3) { enemy.x = maxX; enemy.y = randomY(); }
-  if (side == 4) { enemy.x = minX; enemy.y = randomY(); }
+  placeAtEdge(enemy);
 
   enemy.pointTowards(player.x, player.y);
 
@@ -165,11 +184,7 @@ every(POWERUP_CHECK_SECONDS, "seconds", () => {
   powerup.spawnTime = timer;
   powerup.dead = false;
 
-  var side = random(1, 4);
-  if (side == 1) { powerup.x = randomX(); powerup.y = maxY; }
-  if (side == 2) { powerup.x = randomX(); powerup.y = minY; }
-  if (side == 3) { powerup.x = maxX; powerup.y = randomY(); }
-  if (side == 4) { powerup.x = minX; powerup.y = randomY(); }
+  placeAtEdge(powerup);
 
   powerup.pointTowards(player.x, player.y);
   enemies.push(powerup);
@@ -207,7 +222,18 @@ forever(() => {
 forever(() => {
   enemies.forEach(enemy => {
     if (enemy.dead) return;
-    if (!enemy.touching(player)) return;
+
+    // Hit test. The power-up uses the full image so it's easy to grab; enemies use a smaller
+    // circle so a spinning image's corners (or empty image padding) can't catch you unfairly.
+    var hit = false;
+    if (enemy.kind == "powerup") {
+      hit = enemy.touching(player);
+    } else {
+      var hx = enemy.x - player.x;
+      var hy = enemy.y - player.y;
+      hit = Math.sqrt(hx * hx + hy * hy) < PLAYER_HITBOX + ENEMY_HITBOX;
+    }
+    if (!hit) return;
 
     if (enemy.kind == "powerup") {
       // grab the power-up: invincible for a while
