@@ -16,11 +16,17 @@ var HOMING_SPEED = 3;                // homing enemies are slow so you can escap
 var NORMAL_MIN_SPEED = 4;            // normal enemies pick a random speed
 var NORMAL_MAX_SPEED = 9;            //   between these two
 var ENEMY_LIFETIME = 10;             // seconds before a normal enemy disappears (homing never expire)
+var SPIN_SPEED = 8;                  // degrees the normal (boom) enemies spin per frame (negative = other way)
+
+// If your editor uses a different name for rotation, change it here (the only place it's used).
+function spin(sprite, degrees) {
+  sprite.angle += degrees;
+}
 
 var POWERUP_IMAGE = "powerup.png";   // power-up image (swap in your own)
 var POWERUP_CHECK_SECONDS = 5;       // every this many seconds...
 var POWERUP_CHANCE = 20;             // ...there's this % chance a power-up spawns (rare!)
-var POWERUP_SPEED = 14;              // how fast the power-up flies across the screen (enemies top out at 9)
+var POWERUP_SPEED = 10;              // how fast the power-up flies across the screen (enemies top out at 9)
 var INVINCIBLE_SECONDS = 8;          // how long invincibility lasts
 
 // =====================================================
@@ -128,6 +134,17 @@ every(0.5, "seconds", () => {
   if (side == 4) { enemy.x = minX; enemy.y = randomY(); }
 
   enemy.pointTowards(player.x, player.y);
+
+  // normal enemies fly along a fixed heading so spinning doesn't change where they go
+  if (kind == "normal") {
+    var dx = player.x - enemy.x;
+    var dy = player.y - enemy.y;
+    var distance = Math.sqrt(dx * dx + dy * dy);
+    if (distance == 0) { distance = 1; }
+    enemy.vx = (dx / distance) * speed;
+    enemy.vy = (dy / distance) * speed;
+  }
+
   enemies.push(enemy);
 });
 
@@ -163,10 +180,17 @@ every(POWERUP_CHECK_SECONDS, "seconds", () => {
 // =====================================================
 forever(() => {
   enemies.forEach(enemy => {
-    if (enemy.kind == "homing") {
-      enemy.pointTowards(player.x, player.y);
+    if (enemy.kind == "normal") {
+      // straight-line flight + spin
+      enemy.x += enemy.vx;
+      enemy.y += enemy.vy;
+      spin(enemy, SPIN_SPEED);
+    } else {
+      if (enemy.kind == "homing") {
+        enemy.pointTowards(player.x, player.y);
+      }
+      enemy.move(enemy.speed);
     }
-    enemy.move(enemy.speed);
 
     // remove normal enemies that have been around too long (homing ones never expire)
     if (enemy.kind != "homing" && timer - enemy.spawnTime > ENEMY_LIFETIME) {
