@@ -5,7 +5,7 @@ setBackdropColor("#8CFFC2")
 // =====================================================
 var NORMAL_IMAGE = "boom.png";       // normal enemy image
 var HOMING_IMAGES = [                // homing enemy images: each one picks a random variation
-  "homing1.png",                     //   (swap in your own, add or remove as many as you like)
+  "homing.png",                     //   (swap in your own, add or remove as many as you like)
   "homing2.png",
   "homing3.png",
   "homing4.png"
@@ -13,8 +13,8 @@ var HOMING_IMAGES = [                // homing enemy images: each one picks a ra
 var HOMING_UNLOCK_TIME = 10;         // seconds before homing enemies start appearing
 var HOMING_CHANCE = 25;              // % of spawns that are homing (once unlocked)
 var HOMING_SPEED = 3;                // homing enemies are slow so you can escape
-var NORMAL_MIN_SPEED = 4;            // normal enemies pick a random speed
-var NORMAL_MAX_SPEED = 9;            //   between these two
+var NORMAL_MIN_SPEED = 5;            // normal enemies pick a random speed
+var NORMAL_MAX_SPEED = 10;            //   between these two
 var ENEMY_LIFETIME = 10;             // seconds before a normal enemy disappears (homing never expire)
 var SPIN_SPEED = 6;                  // degrees the normal (boom) enemies spin per frame (negative = other way)
 
