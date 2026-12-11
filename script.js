@@ -4,7 +4,7 @@ setBackdropColor("#8CFFC2")
 // SETTINGS (tweak these)
 // =====================================================
 var NORMAL_IMAGE = "boom.png";       // normal enemy image
-var HOMING_IMAGE = "homing.png";     // homing enemy image (swap in your own)
+var HOMING_IMAGE = "boom.png";     // homing enemy image (swap in your own)
 var HOMING_UNLOCK_TIME = 10;         // seconds before homing enemies start appearing
 var HOMING_CHANCE = 25;              // % of spawns that are homing (once unlocked)
 var HOMING_SPEED = 3;                // homing enemies are slow so you can escape
@@ -12,7 +12,7 @@ var NORMAL_MIN_SPEED = 4;            // normal enemies pick a random speed
 var NORMAL_MAX_SPEED = 9;            //   between these two
 var ENEMY_LIFETIME = 10;             // seconds before a normal enemy disappears (homing never expire)
 
-var POWERUP_IMAGE = "powerup.png";   // power-up image (swap in your own)
+var POWERUP_IMAGE = "sandia.png";   // power-up image (swap in your own)
 var POWERUP_CHECK_SECONDS = 5;       // every this many seconds...
 var POWERUP_CHANCE = 20;             // ...there's this % chance a power-up spawns (rare!)
 var POWERUP_SPEED = 14;              // how fast the power-up flies across the screen (enemies top out at 9)
