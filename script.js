@@ -5,7 +5,7 @@ setBackdropColor("#8CFFC2")
 // =====================================================
 var NORMAL_IMAGE = "boom.png";       // normal enemy image
 var HOMING_IMAGES = [                // homing enemy images: each one picks a random variation
-  "homing.png",                     //   (swap in your own, add or remove as many as you like)
+  "homing1.png",                     //   (swap in your own, add or remove as many as you like)
   "homing2.png",
   "homing3.png",
   "homing4.png"
@@ -31,8 +31,8 @@ function spin(sprite, degrees) {
 var POWERUP_IMAGE = "powerup.png";   // power-up image (swap in your own)
 var POWERUP_CHECK_SECONDS = 5;       // every this many seconds...
 var POWERUP_CHANCE = 20;             // ...there's this % chance a power-up spawns (rare!)
-var POWERUP_SPEED = 6;              // how fast the power-up flies across the screen (enemies top out at 9)
-var INVINCIBLE_SECONDS = 5;          // how long invincibility lasts
+var POWERUP_SPEED = 7;              // how fast the power-up flies across the screen (enemies top out at 9)
+var INVINCIBLE_SECONDS = 8;          // how long invincibility lasts
 var COUNTDOWN_SIZE = 260;            // size of the big invincibility countdown number
 var COUNTDOWN_STEPS = 6;             // brightness steps used for the fade (more = smoother)
 var COUNTDOWN_BACKDROP = [140, 255, 194];   // RGB of your backdrop color (#8CFFC2): the number fades to this
@@ -133,6 +133,7 @@ var LEADERBOARD_SIZE = 30;      // how many scores to keep and show
 var LEADERBOARD_COLUMNS = 3;    // the board is laid out in this many columns (use 2 on a narrow screen)
 var LEADERBOARD_Y = -40;        // y of the "Top times" heading; the rows go downward from here
 var MAX_NAME_LENGTH = 12;       // longer names get cut off
+var LEADERBOARD_DEBUG = true;   // TEMPORARY: shows a red status line on the game-over screen. Set to false once it works.
 
 var gameOver = false;           // makes sure one crash is only recorded once
 var leaderboard = loadLeaderboard();
@@ -141,9 +142,26 @@ var leaderboardTitle = new Text({
   x: 0, y: LEADERBOARD_Y, fontFamily: "Lato", size: 22,
   color: "#0B9957", text: "Top times"
 });
+var debugText = new Text({
+  x: 0, y: LEADERBOARD_Y + 22, fontFamily: "Lato", size: 14,
+  color: "red", text: ""
+});
+debugText.hide();
+
+function debugLeaderboard(message) {
+  if (!LEADERBOARD_DEBUG) { return; }
+  debugText.text = message;
+  debugText.show();
+  console.log(message);
+}
+
 var leaderboardLines = [];
 buildLeaderboardLines();
 hideLeaderboard();
+if (LEADERBOARD_DEBUG) {
+  console.log("Leaderboard ready:", leaderboard.length, "saved entries;",
+    "screen x", minX, "to", maxX, "and y", minY, "to", maxY);
+}
 
 function buildLeaderboardLines() {
   var rowsPerColumn = Math.ceil(LEADERBOARD_SIZE / LEADERBOARD_COLUMNS);
@@ -207,6 +225,7 @@ function showLeaderboard() {
 }
 
 function hideLeaderboard() {
+  debugText.hide();
   leaderboardTitle.hide();
   for (var row = 0; row < leaderboardLines.length; row++) {
     leaderboardLines[row].hide();
@@ -219,9 +238,11 @@ function submitScore(seconds) {
 
   var lowest = leaderboard.length > 0 ? leaderboard[leaderboard.length - 1].time : 0;
   var makesIt = seconds > 0 && (leaderboard.length < LEADERBOARD_SIZE || seconds > lowest);
+  var debugNote = "score did not qualify";
 
   if (makesIt) {
     var name = null;
+    debugNote = "name box cancelled or blocked";
     try {
       name = prompt("You made the leaderboard with " + seconds + " seconds! Enter your name:", "");
     } catch (e) {
@@ -234,10 +255,14 @@ function submitScore(seconds) {
       leaderboard.push({ name: name, time: seconds });
       leaderboard.sort((a, b) => b.time - a.time);
       leaderboard = leaderboard.slice(0, LEADERBOARD_SIZE);
+      debugNote = "saved as " + name;
       saveLeaderboard();
     }
   }
   showLeaderboard();
+
+  debugLeaderboard("[debug] " + debugNote + " | entries: " + leaderboard.length +
+    " | first row y: " + (leaderboardLines.length > 0 ? Math.round(leaderboardLines[0].y) : "none"));
 }
 
 // =====================================================
