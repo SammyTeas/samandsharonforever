@@ -3,11 +3,20 @@ setBackdropColor("#8CFFC2")
 // =====================================================
 // SETTINGS (tweak these)
 // =====================================================
-var DANGER_DISTANCE = 130;     // how close an enemy gets before the player looks worried
-var REVERSE_SECONDS = 3;       // length of the reverse window
-var BONUS_SECONDS = 3;         // seconds added per bonus
-var ENEMY_LIFETIME = 10;       // seconds before an enemy disappears
-var HOMING_UNLOCK_TIME = 10;   // seconds before homing enemies start appearing
+var NORMAL_IMAGE = "boom.png";       // normal enemy image
+var HOMING_IMAGE = "homing.png";     // homing enemy image (swap in your own)
+var HOMING_UNLOCK_TIME = 10;         // seconds before homing enemies start appearing
+var HOMING_CHANCE = 25;              // % of spawns that are homing (once unlocked)
+var HOMING_SPEED = 3;                // homing enemies are slow so you can escape
+var NORMAL_MIN_SPEED = 4;            // normal enemies pick a random speed
+var NORMAL_MAX_SPEED = 9;            //   between these two
+var ENEMY_LIFETIME = 10;             // seconds before a normal enemy disappears (homing never expire)
+
+var POWERUP_IMAGE = "powerup.png";   // power-up image (swap in your own)
+var POWERUP_CHECK_SECONDS = 5;       // every this many seconds...
+var POWERUP_CHANCE = 20;             // ...there's this % chance a power-up spawns (rare!)
+var POWERUP_SPEED = 14;              // how fast the power-up flies across the screen (enemies top out at 9)
+var INVINCIBLE_SECONDS = 8;          // how long invincibility lasts
 
 // =====================================================
 // PLAYER (mouse controlled)
@@ -19,16 +28,6 @@ var player = new Image({
   x: 0,
   y: 0
 })
-
-// Drawn on top of the player when an enemy is close
-var playerWorried = new Image({
-  url: "sandia_worried.png",   // swap in your own image
-  height: 60,
-  width: 60,
-  x: 0,
-  y: 0
-})
-playerWorried.hide()
 
 // =====================================================
 // TEXT
@@ -53,7 +52,7 @@ var timerText = new Text({
   x: 0, y: maxY - 60, fontFamily: "Lato", size: 30,
   color: "red", text: "Time: 0"
 });
-var reverseText = new Text({
+var invincibleText = new Text({
   x: 0, y: maxY - 100, fontFamily: "Lato", size: 24,
   color: "purple", text: ""
 });
@@ -62,26 +61,25 @@ var reverseText = new Text({
 // STATE
 // =====================================================
 var enemies = [];
-var timer = 0;          // seconds survived
-var bonus = 0;          // bonus seconds collected
-var reverseTicks = 0;   // counts down in 0.1s steps
+var timer = 0;             // seconds survived
+var invincibleTicks = 0;   // counts down in 0.1s steps while invincible
 
 // =====================================================
-// TIMERS + HUD
+// TIMER + INVINCIBILITY COUNTDOWN
 // =====================================================
 every(1, "second", () => {
   timer++;
+  timerText.text = 'Time: ' + timer;
 });
 
 every(0.1, "seconds", () => {
-  if (reverseTicks > 0) {
-    reverseTicks--;
+  if (invincibleTicks > 0) {
+    invincibleTicks--;
   }
-  timerText.text = 'Time: ' + (timer + bonus) + (bonus > 0 ? '  (+' + bonus + ' bonus)' : '');
-  if (reverseTicks > 0) {
-    reverseText.text = 'REVERSE! ' + Math.ceil(reverseTicks / 10);
+  if (invincibleTicks > 0) {
+    invincibleText.text = 'INVINCIBLE! ' + Math.ceil(invincibleTicks / 10);
   } else {
-    reverseText.text = '';
+    invincibleText.text = '';
   }
 });
 
@@ -94,75 +92,24 @@ forever(() => {
 });
 
 // =====================================================
-// WORRIED FACE WHEN AN ENEMY IS CLOSE
-// =====================================================
-forever(() => {
-  playerWorried.x = player.x;
-  playerWorried.y = player.y;
-
-  var danger = false;
-
-  // during reverse nothing is dangerous, so no warning
-  if (reverseTicks == 0) {
-    enemies.forEach(enemy => {
-      // bonus and reverse enemies are good, so they never trigger the warning
-      if (enemy.kind == "bonus" || enemy.kind == "reverse") return;
-
-      var dx = enemy.x - player.x;
-      var dy = enemy.y - player.y;
-      var distance = Math.sqrt(dx * dx + dy * dy);
-
-      if (distance < DANGER_DISTANCE) {
-        danger = true;
-      }
-    });
-  }
-
-  if (danger) {
-    playerWorried.show();
-  } else {
-    playerWorried.hide();
-  }
-});
-
-// =====================================================
 // SPAWNING
 // =====================================================
 every(0.5, "seconds", () => {
-  var roll = random(1, 100);
-  var kind = "default";
-
-  if (roll <= 60) {
-    kind = "default";
-  } else if (roll <= 75) {
-    kind = timer >= HOMING_UNLOCK_TIME ? "homing" : "default";
-  } else if (roll <= 90) {
-    kind = "bonus";
-  } else {
-    kind = "reverse";
+  var kind = "normal";
+  if (timer >= HOMING_UNLOCK_TIME && random(1, 100) <= HOMING_CHANCE) {
+    kind = "homing";
   }
 
-  var url = "boom.png";
-  var size = 60;
-  var speed = random(4, 9);   // default enemies vary in speed
+  var url = NORMAL_IMAGE;
+  var speed = random(NORMAL_MIN_SPEED, NORMAL_MAX_SPEED);   // normal enemies vary in speed
 
   if (kind == "homing") {
-    url = "boom.png";    // swap in your own image
-    speed = 3;
-  }
-  if (kind == "bonus") {
-    url = "boom.png";    // swap in your own image
-    size = 50;
-    speed = 4;
-  }
-  if (kind == "reverse") {
-    url = "boom.png";    // swap in your own image
-    size = 50;
-    speed = 5;
+    url = HOMING_IMAGE;
+    speed = HOMING_SPEED;
   }
 
   var enemy = new Image({
-    url: url, height: size, width: size, x: 0, y: 0
+    url: url, height: 60, width: 60, x: 0, y: 0
   });
   enemy.kind = kind;
   enemy.speed = speed;
@@ -180,6 +127,33 @@ every(0.5, "seconds", () => {
 });
 
 // =====================================================
+// POWER-UP SPAWNING (rare)
+// =====================================================
+every(POWERUP_CHECK_SECONDS, "seconds", () => {
+  // only one power-up at a time, and none while already invincible
+  var alreadyOnScreen = enemies.some(e => e.kind == "powerup");
+  if (alreadyOnScreen || invincibleTicks > 0) return;
+  if (random(1, 100) > POWERUP_CHANCE) return;
+
+  var powerup = new Image({
+    url: POWERUP_IMAGE, height: 50, width: 50, x: 0, y: 0
+  });
+  powerup.kind = "powerup";
+  powerup.speed = POWERUP_SPEED;
+  powerup.spawnTime = timer;
+  powerup.dead = false;
+
+  var side = random(1, 4);
+  if (side == 1) { powerup.x = randomX(); powerup.y = maxY; }
+  if (side == 2) { powerup.x = randomX(); powerup.y = minY; }
+  if (side == 3) { powerup.x = maxX; powerup.y = randomY(); }
+  if (side == 4) { powerup.x = minX; powerup.y = randomY(); }
+
+  powerup.pointTowards(player.x, player.y);
+  enemies.push(powerup);
+});
+
+// =====================================================
 // ENEMY MOVEMENT + CLEANUP
 // =====================================================
 forever(() => {
@@ -189,7 +163,7 @@ forever(() => {
     }
     enemy.move(enemy.speed);
 
-    // remove enemies that have been around too long (homing ones never expire)
+    // remove normal enemies that have been around too long (homing ones never expire)
     if (enemy.kind != "homing" && timer - enemy.spawnTime > ENEMY_LIFETIME) {
       enemy.dead = true;
       enemy.delete();
@@ -206,27 +180,25 @@ forever(() => {
     if (enemy.dead) return;
     if (!enemy.touching(player)) return;
 
-    if (enemy.kind == "bonus") {
-      bonus += BONUS_SECONDS;
+    if (enemy.kind == "powerup") {
+      // grab the power-up: invincible for a while
+      invincibleTicks = INVINCIBLE_SECONDS * 10;
       enemy.dead = true;
       enemy.delete();
-    } else if (enemy.kind == "reverse") {
-      reverseTicks = REVERSE_SECONDS * 10;
-      enemy.dead = true;
-      enemy.delete();
-    } else if (reverseTicks > 0) {
-      // during reverse, default/homing enemies count as bonuses
-      bonus += BONUS_SECONDS;
-      enemy.dead = true;
-      enemy.delete();
+    } else if (invincibleTicks > 0) {
+      // invincible: homing enemies get destroyed, normal ones pass harmlessly
+      if (enemy.kind == "homing") {
+        enemy.dead = true;
+        enemy.delete();
+      }
     } else {
       // game over
-      finalText.text = 'You scored ' + (timer + bonus) + ' (' + timer + ' survived + ' + bonus + ' bonus)';
+      finalText.text = 'You survived ' + timer + ' seconds';
       gameOverText.show();
       playAgainText.show();
       finalText.show();
+      invincibleText.text = '';
       player.hide();
-      playerWorried.hide();
       freeze();
     }
   });
@@ -245,270 +217,9 @@ forever(() => {
     enemies.forEach(enemy => enemy.delete());
     enemies = [];
     timer = 0;
-    bonus = 0;
-    reverseTicks = 0;
-    defrost();
-  }
-});
-
-// =====================================================
-// KEEP PLAYER ON SCREEN
-// =====================================================
-forever(() => {
-  if (player.x > maxX) { player.x = maxX; }
-  if (player.x < minX) { player.x = minX; }
-  if (player.y > maxY) { player.y = maxY; }
-  if (player.y < minY) { player.y = minY; }
-});
-setBackdropColor("#8CFFC2")
-
-// =====================================================
-// SETTINGS (tweak these)
-// =====================================================
-var DANGER_DISTANCE = 130;     // how close an enemy gets before the player looks worried
-var REVERSE_SECONDS = 3;       // length of the reverse window
-var BONUS_SECONDS = 3;         // seconds added per bonus
-var ENEMY_LIFETIME = 10;       // seconds before an enemy disappears
-var HOMING_UNLOCK_TIME = 10;   // seconds before homing enemies start appearing
-
-// =====================================================
-// PLAYER (mouse controlled)
-// =====================================================
-var player = new Image({
-  url: "sandia.png",
-  height: 60,
-  width: 60,
-  x: 0,
-  y: 0
-})
-
-// Drawn on top of the player when an enemy is close
-var playerWorried = new Image({
-  url: "sandia_worried.png",   // swap in your own image
-  height: 60,
-  width: 60,
-  x: 0,
-  y: 0
-})
-playerWorried.hide()
-
-// =====================================================
-// TEXT
-// =====================================================
-var gameOverText = new Text({
-  x: 0, y: 80, fontFamily: "Lato", size: 30,
-  color: "#0B9957", text: "Search for Skype"
-});
-var playAgainText = new Text({
-  x: 0, y: 40, fontFamily: "Lato", size: 20,
-  color: "#0B9957", text: "Like, actually search for it (press P)"
-});
-var finalText = new Text({
-  x: 0, y: 0, fontFamily: "Lato", size: 24,
-  color: "#0B9957", text: ""
-});
-gameOverText.hide()
-playAgainText.hide()
-finalText.hide()
-
-var timerText = new Text({
-  x: 0, y: maxY - 60, fontFamily: "Lato", size: 30,
-  color: "red", text: "Time: 0"
-});
-var reverseText = new Text({
-  x: 0, y: maxY - 100, fontFamily: "Lato", size: 24,
-  color: "purple", text: ""
-});
-
-// =====================================================
-// STATE
-// =====================================================
-var enemies = [];
-var timer = 0;          // seconds survived
-var bonus = 0;          // bonus seconds collected
-var reverseTicks = 0;   // counts down in 0.1s steps
-
-// =====================================================
-// TIMERS + HUD
-// =====================================================
-every(1, "second", () => {
-  timer++;
-});
-
-every(0.1, "seconds", () => {
-  if (reverseTicks > 0) {
-    reverseTicks--;
-  }
-  timerText.text = 'Time: ' + (timer + bonus) + (bonus > 0 ? '  (+' + bonus + ' bonus)' : '');
-  if (reverseTicks > 0) {
-    reverseText.text = 'REVERSE! ' + Math.ceil(reverseTicks / 10);
-  } else {
-    reverseText.text = '';
-  }
-});
-
-// =====================================================
-// PLAYER FOLLOWS THE MOUSE
-// =====================================================
-forever(() => {
-  player.x = mouseX;
-  player.y = mouseY;
-});
-
-// =====================================================
-// WORRIED FACE WHEN AN ENEMY IS CLOSE
-// =====================================================
-forever(() => {
-  playerWorried.x = player.x;
-  playerWorried.y = player.y;
-
-  var danger = false;
-
-  // during reverse nothing is dangerous, so no warning
-  if (reverseTicks == 0) {
-    enemies.forEach(enemy => {
-      // bonus and reverse enemies are good, so they never trigger the warning
-      if (enemy.kind == "bonus" || enemy.kind == "reverse") return;
-
-      var dx = enemy.x - player.x;
-      var dy = enemy.y - player.y;
-      var distance = Math.sqrt(dx * dx + dy * dy);
-
-      if (distance < DANGER_DISTANCE) {
-        danger = true;
-      }
-    });
-  }
-
-  if (danger) {
-    playerWorried.show();
-  } else {
-    playerWorried.hide();
-  }
-});
-
-// =====================================================
-// SPAWNING
-// =====================================================
-every(0.5, "seconds", () => {
-  var roll = random(1, 100);
-  var kind = "default";
-
-  if (roll <= 60) {
-    kind = "default";
-  } else if (roll <= 75) {
-    kind = timer >= HOMING_UNLOCK_TIME ? "homing" : "default";
-  } else if (roll <= 90) {
-    kind = "bonus";
-  } else {
-    kind = "reverse";
-  }
-
-  var url = "boom.png";
-  var size = 60;
-  var speed = random(4, 9);   // default enemies vary in speed
-
-  if (kind == "homing") {
-    url = "boom.png";    // swap in your own image
-    speed = 3;
-  }
-  if (kind == "bonus") {
-    url = "boom.png";    // swap in your own image
-    size = 50;
-    speed = 4;
-  }
-  if (kind == "reverse") {
-    url = "boom.png";    // swap in your own image
-    size = 50;
-    speed = 5;
-  }
-
-  var enemy = new Image({
-    url: url, height: size, width: size, x: 0, y: 0
-  });
-  enemy.kind = kind;
-  enemy.speed = speed;
-  enemy.spawnTime = timer;
-  enemy.dead = false;
-
-  var side = random(1, 4);
-  if (side == 1) { enemy.x = randomX(); enemy.y = maxY; }
-  if (side == 2) { enemy.x = randomX(); enemy.y = minY; }
-  if (side == 3) { enemy.x = maxX; enemy.y = randomY(); }
-  if (side == 4) { enemy.x = minX; enemy.y = randomY(); }
-
-  enemy.pointTowards(player.x, player.y);
-  enemies.push(enemy);
-});
-
-// =====================================================
-// ENEMY MOVEMENT + CLEANUP
-// =====================================================
-forever(() => {
-  enemies.forEach(enemy => {
-    if (enemy.kind == "homing") {
-      enemy.pointTowards(player.x, player.y);
-    }
-    enemy.move(enemy.speed);
-
-    // remove enemies that have been around too long (homing ones never expire)
-    if (enemy.kind != "homing" && timer - enemy.spawnTime > ENEMY_LIFETIME) {
-      enemy.dead = true;
-      enemy.delete();
-    }
-  });
-  enemies = enemies.filter(e => !e.dead);
-});
-
-// =====================================================
-// COLLISIONS
-// =====================================================
-forever(() => {
-  enemies.forEach(enemy => {
-    if (enemy.dead) return;
-    if (!enemy.touching(player)) return;
-
-    if (enemy.kind == "bonus") {
-      bonus += BONUS_SECONDS;
-      enemy.dead = true;
-      enemy.delete();
-    } else if (enemy.kind == "reverse") {
-      reverseTicks = REVERSE_SECONDS * 10;
-      enemy.dead = true;
-      enemy.delete();
-    } else if (reverseTicks > 0) {
-      // during reverse, default/homing enemies count as bonuses
-      bonus += BONUS_SECONDS;
-      enemy.dead = true;
-      enemy.delete();
-    } else {
-      // game over
-      finalText.text = 'You scored ' + (timer + bonus) + ' (' + timer + ' survived + ' + bonus + ' bonus)';
-      gameOverText.show();
-      playAgainText.show();
-      finalText.show();
-      player.hide();
-      playerWorried.hide();
-      freeze();
-    }
-  });
-  enemies = enemies.filter(e => !e.dead);
-});
-
-// =====================================================
-// RESTART (press P)
-// =====================================================
-forever(() => {
-  if (keysDown.includes("P")) {
-    player.show();
-    gameOverText.hide();
-    playAgainText.hide();
-    finalText.hide();
-    enemies.forEach(enemy => enemy.delete());
-    enemies = [];
-    timer = 0;
-    bonus = 0;
-    reverseTicks = 0;
+    invincibleTicks = 0;
+    invincibleText.text = '';
+    timerText.text = 'Time: 0';
     defrost();
   }
 });
