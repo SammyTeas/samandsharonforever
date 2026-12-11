@@ -53,7 +53,7 @@ var gameOverText = new Text({
 });
 var playAgainText = new Text({
   x: 0, y: 40, fontFamily: "Lato", size: 20,
-  color: "#0B9957", text: "Play gain? (press P)"
+  color: "#0B9957", text: "Play Again? (press P)"
 });
 var finalText = new Text({
   x: 0, y: 0, fontFamily: "Lato", size: 24,
@@ -92,7 +92,7 @@ every(0.1, "seconds", () => {
     invincibleTicks--;
   }
   if (invincibleTicks > 0) {
-    invincibleText.text = 'INVINCIBLE! You can now eat anything' + Math.ceil(invincibleTicks / 10);
+    invincibleText.text = 'INVINCIBLE! You CAN NOW EAT ANYTHING! ' + Math.ceil(invincibleTicks / 10);
   } else {
     invincibleText.text = '';
   }
