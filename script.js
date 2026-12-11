@@ -21,6 +21,7 @@ var SPIN_SPEED = 6;                  // degrees the normal (boom) enemies spin p
 var PLAYER_HITBOX = 16;              // radius of the sandia's hitbox (the image itself is 30 from center to edge)
 var ENEMY_HITBOX = 24;               // radius of an enemy's hitbox (smaller = more forgiving)
 var SAFE_SPAWN_DISTANCE = 150;       // enemies won't appear closer than this to the player
+var STAR_FLASH_TICKS = 3;            // the INVINCIBLE! text blinks every this many 0.1s steps (higher = slower)
 
 // If your editor uses a different name for rotation, change it here (the only place it's used).
 function spin(sprite, degrees) {
@@ -73,6 +74,103 @@ var invincibleText = new Text({
 });
 
 // =====================================================
+// LEADERBOARD (saved in this browser only)
+// =====================================================
+var LEADERBOARD_KEY = "sandiaLeaderboard";
+var LEADERBOARD_SIZE = 5;       // how many scores to keep and show
+var LEADERBOARD_Y = -40;        // y of the "Top times" heading; the rows go downward from here
+var MAX_NAME_LENGTH = 12;       // longer names get cut off
+
+var gameOver = false;           // makes sure one crash is only recorded once
+var leaderboard = loadLeaderboard();
+
+var leaderboardTitle = new Text({
+  x: 0, y: LEADERBOARD_Y, fontFamily: "Lato", size: 22,
+  color: "#0B9957", text: "Top times"
+});
+var leaderboardLines = [];
+buildLeaderboardLines();
+hideLeaderboard();
+
+function buildLeaderboardLines() {
+  for (var row = 0; row < LEADERBOARD_SIZE; row++) {
+    leaderboardLines.push(new Text({
+      x: 0, y: LEADERBOARD_Y - 30 - (row * 26), fontFamily: "Lato", size: 18,
+      color: "#0B9957", text: ""
+    }));
+  }
+}
+
+function loadLeaderboard() {
+  try {
+    var saved = localStorage.getItem(LEADERBOARD_KEY);
+    if (saved) {
+      var list = JSON.parse(saved);
+      if (Array.isArray(list)) {
+        return list;
+      }
+    }
+  } catch (e) {
+    // storage unavailable or corrupted: start with an empty board
+  }
+  return [];
+}
+
+function saveLeaderboard() {
+  try {
+    localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(leaderboard));
+  } catch (e) {
+    // storage unavailable: the board still works until the page is closed
+  }
+}
+
+function showLeaderboard() {
+  leaderboardTitle.show();
+  for (var row = 0; row < LEADERBOARD_SIZE; row++) {
+    if (row < leaderboard.length) {
+      leaderboardLines[row].text = (row + 1) + ". " + leaderboard[row].name + " - " + leaderboard[row].time + "s";
+    } else {
+      leaderboardLines[row].text = (row + 1) + ". ---";
+    }
+    leaderboardLines[row].show();
+  }
+}
+
+function hideLeaderboard() {
+  leaderboardTitle.hide();
+  for (var row = 0; row < leaderboardLines.length; row++) {
+    leaderboardLines[row].hide();
+  }
+}
+
+// Asks for a name if the time makes the top list, saves it, then shows the board.
+function submitScore(seconds) {
+  if (!gameOver) { return; }   // the player already restarted
+
+  var lowest = leaderboard.length > 0 ? leaderboard[leaderboard.length - 1].time : 0;
+  var makesIt = seconds > 0 && (leaderboard.length < LEADERBOARD_SIZE || seconds > lowest);
+
+  if (makesIt) {
+    var name = null;
+    try {
+      name = prompt("You made the leaderboard with " + seconds + " seconds! Enter your name:", "");
+    } catch (e) {
+      name = null;
+    }
+    // pressing Cancel skips saving; a blank name is saved as Anonymous
+    if (name !== null && name !== undefined) {
+      name = String(name).trim().slice(0, MAX_NAME_LENGTH);
+      if (name == "") { name = "Anonymous"; }
+      leaderboard.push({ name: name, time: seconds });
+      leaderboard.sort((a, b) => b.time - a.time);
+      leaderboard = leaderboard.slice(0, LEADERBOARD_SIZE);
+      saveLeaderboard();
+    }
+  }
+  showLeaderboard();
+}
+
+// =====================================================
 // STATE
 // =====================================================
 var enemies = [];
@@ -99,8 +197,8 @@ every(0.1, "seconds", () => {
     invincibleText.text = '';
   }
 
-  // star-power effect: rainbow backdrop + the player flickers
-if (invincibleTicks > 0) {
+  // star-power effect: the INVINCIBLE! text blinks slowly
+  if (invincibleTicks > 0) {
     starActive = true;
     starFrame++;
     if (Math.floor(starFrame / STAR_FLASH_TICKS) % 2 == 0) {
@@ -272,6 +370,8 @@ forever(() => {
       enemy.delete();
     } else {
       // game over
+      if (gameOver) { return; }   // already handled (two enemies hit in the same frame)
+      gameOver = true;
       finalText.text = 'You survived ' + timer + ' seconds';
       gameOverText.show();
       playAgainText.show();
@@ -279,6 +379,10 @@ forever(() => {
       invincibleText.text = '';
       player.hide();
       freeze();
+
+      // short delay so the game-over screen draws before the name box pops up
+      var finalSeconds = timer;
+      setTimeout(() => submitScore(finalSeconds), 300);
     }
   });
   enemies = enemies.filter(e => !e.dead);
@@ -298,6 +402,8 @@ forever(() => {
     timer = 0;
     invincibleTicks = 0;
     invincibleText.text = '';
+    gameOver = false;
+    hideLeaderboard();
     timerText.text = 'Time: 0';
     defrost();
   }
