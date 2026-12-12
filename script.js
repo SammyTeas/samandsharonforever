@@ -32,7 +32,7 @@ var POWERUP_IMAGE = "powerup.png";   // power-up image (swap in your own)
 var POWERUP_CHECK_SECONDS = 5;       // every this many seconds...
 var POWERUP_CHANCE = 20;             // ...there's this % chance a power-up spawns (rare!)
 var POWERUP_SPEED = 7;              // how fast the power-up flies across the screen (enemies top out at 9)
-var INVINCIBLE_SECONDS = 8;          // how long invincibility lasts
+var INVINCIBLE_SECONDS = 5;          // how long invincibility lasts
 var COUNTDOWN_SIZE = 260;            // size of the big invincibility countdown number
 var COUNTDOWN_STEPS = 6;             // brightness steps used for the fade (more = smoother)
 var COUNTDOWN_BACKDROP = [140, 255, 194];   // RGB of your backdrop color (#8CFFC2): the number fades to this
